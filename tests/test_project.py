@@ -18,6 +18,21 @@ def fixture():
 
 
 class ProjectTests(unittest.TestCase):
+    def test_english_credentials_and_initial_ui_language(self):
+        with patch.object(m, 'LANGUAGE', 'en'):
+            output = m.tr(m.credentials(fixture()))
+            self.assertIn('Initial password:', output)
+            self.assertNotIn('Начальный пароль:', output)
+        state = fixture(); state['language'] = 'en'
+        self.assertEqual(m.configuration(state, 'hash')['language'], 'en')
+        self.assertEqual(m.configuration(fixture(), 'hash')['language'], 'ru')
+
+    def test_english_help_without_root(self):
+        with patch.object(m.sys, 'argv', ['dnsctl', '--lang', 'en', '--help']), patch.object(m, 'print') as output, patch.object(m, 'LANGUAGE', 'ru'):
+            m.main()
+            self.assertEqual(m.LANGUAGE, 'en')
+            output.assert_called_once()
+
     def test_domain_validation(self):
         self.assertEqual(m.domain(' DNS.Example.COM. '), 'dns.example.com')
         for bad in ['localhost', '127.0.0.1', 'https://dns.test', '*.dns.test', 'dns.test;evil', 'dns.test/hi', 'a..test', '-a.test', 'a_'*150+'.test']:

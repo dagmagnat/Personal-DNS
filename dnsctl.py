@@ -16,8 +16,159 @@ import sys
 import tarfile
 import time
 
+import builtins
+
+LANGUAGE = os.environ.get('PERSONAL_DNS_LANG', 'ru')
+TRANSLATIONS = {'Домен DNS (например dns.example.com): ': 'DNS domain (for example dns.example.com): ',
+ 'Публичный IPv4 этого VPS: ': 'Public IPv4 of this VPS: ',
+ 'Сертификат: 1 — Cloudflare автоматически, 2 — готовый wildcard [1]: ': 'Certificate: 1 — automatic '
+                                                                         'Cloudflare, 2 — existing wildcard '
+                                                                         '[1]: ',
+ 'Email для уведомлений Let’s Encrypt: ': 'Email for Let’s Encrypt notifications: ',
+ 'Полный путь fullchain.pem: ': 'Absolute path to fullchain.pem: ',
+ 'Полный путь privkey.pem: ': 'Absolute path to privkey.pem: ',
+ 'Включить блокировку рекламы? [нет]: ': 'Enable ad blocking? [no]: ',
+ 'Продолжить и принять условия выпуска сертификата (если выбран Cloudflare)? Введите ДА: ': 'Continue and '
+                                                                                            'accept '
+                                                                                            'certificate '
+                                                                                            'terms (if '
+                                                                                            'Cloudflare)? '
+                                                                                            'Type YES: ',
+ '1 — данные, 2 — состояние, 3 — проверка, 4 — backup: ': '1 — connection info, 2 — status, 3 — doctor, 4 — '
+                                                          'backup: ',
+ 'НЕ ПУБЛИКУЙТЕ ЭТОТ БЛОК. Адрес содержит ключ доступа.': 'DO NOT PUBLISH THIS BLOCK. The address contains '
+                                                          'an access key.',
+ 'Android → Частный DNS:': 'Android → Private DNS:',
+ 'Админка: выполните НА СВОЁМ ПК:': 'Admin: run ON YOUR COMPUTER:',
+ 'Затем откройте': 'Then open',
+ 'Логин:': 'Username:',
+ 'Начальный пароль:': 'Initial password:',
+ 'Если пароль изменили в админке, сохранённый здесь первоначальный пароль устарел.': 'If changed in the '
+                                                                                     'admin UI, the initial '
+                                                                                     'password stored here '
+                                                                                     'is outdated.',
+ 'Введите домен латиницей, без https://, порта, пути и wildcard.': 'Enter an ASCII domain without scheme, '
+                                                                   'port, path or wildcard.',
+ 'Нужен домен, не IP.': 'A domain is required, not an IP address.',
+ 'Нет свободного порта из предложенного диапазона.': 'No available port in the suggested range.',
+ 'Не удалось закрепить digest образа.': 'Could not pin the image digest.',
+ 'Личный DNS: Ubuntu/Debian + Docker. Nexus, Caddy, firewall и системный DNS не изменяются.': 'Personal DNS: '
+                                                                                              'Ubuntu/Debian '
+                                                                                              '+ Docker. '
+                                                                                              'Existing '
+                                                                                              'proxies, '
+                                                                                              'firewall and '
+                                                                                              'system DNS '
+                                                                                              'are '
+                                                                                              'preserved.',
+ 'Нужен публичный IPv4 VPS.': 'A public VPS IPv4 address is required.',
+ 'Выберите 1 или 2.': 'Choose 1 or 2.',
+ 'Некорректный email.': 'Invalid email address.',
+ 'Некорректный формат API Token.': 'Invalid API token format.',
+ 'Cloudflare API Token (Zone/DNS/Edit только для нужного домена): ': 'Cloudflare API Token (Zone/DNS/Edit '
+                                                                     'restricted to your zone): ',
+ 'Будет запрошен сертификат Let’s Encrypt. Условия:': 'A Let’s Encrypt certificate will be requested. Terms:',
+ 'Будут установлены пакеты apt и два контейнера. Порт 53 и обычный DNS не публикуются.': 'APT packages and '
+                                                                                         'two containers '
+                                                                                         'will be installed. '
+                                                                                         'Port 53/plain DNS '
+                                                                                         'are not published.',
+ 'Отменено.': 'Cancelled.',
+ 'Открываются TCP ': 'Published TCP ports: ',
+ 'Порт админки не публикуется; вход через SSH-туннель.': 'Admin is not published; use an SSH tunnel.',
+ 'Контейнеры запущены. До настройки DNS-записей подключение НЕ готово.': 'Containers started. Connection is '
+                                                                         'NOT ready until DNS records are '
+                                                                         'configured.',
+ 'Создайте DNS-only A-записи:': 'Create DNS-only A records:',
+ 'Уже установлено. Используйте dnsctl status/doctor/info.': 'Already installed. Use dnsctl '
+                                                            'status/doctor/info.',
+ 'DoH не вернул корректный DNS-ответ.': 'DoH did not return a valid DNS answer.',
+ 'DoT не вернул корректный ответ.': 'DoT did not return a valid answer.',
+ 'DoT закрыл соединение': 'DoT closed the connection',
+ 'Админка не должна быть доступна через публичный HTTPS!': 'Admin must not be accessible via public HTTPS!',
+ 'DoH без правильного идентификатора не заблокирован!': 'DoH without the correct client ID is not blocked!',
+ 'DoT отвечает без идентификатора! Проверьте allowed_clients.': 'DoT answers without an ID! Check '
+                                                                'allowed_clients.',
+ 'OK: DoH, DoT, TLS, запрет неизвестного клиента и закрытая публичная админка.': 'OK: DoH, DoT, TLS, '
+                                                                                 'unknown-client denial and '
+                                                                                 'no public admin access.',
+ 'Контейнер не имеет IPv4. Проверьте dnsctl status.': 'Container has no IPv4. Check dnsctl status.',
+ 'Запустите на Linux от root: sudo dnsctl ...': 'Run on Linux as root: sudo dnsctl ...',
+ 'В этом режиме обновите исходные PEM и выполните dnsctl certificates.': 'In this mode update the source PEM '
+                                                                         'files and run dnsctl certificates.',
+ 'Backup с секретами:': 'Backup containing secrets:',
+ 'Храните вне GitHub. Команда вызывает короткую остановку DNS.': 'Store outside GitHub. This command briefly '
+                                                                 'stops DNS.',
+ 'Остановлено: ': 'Stopped: ',
+ 'команда завершилась с кодом': 'command exited with code',
+ 'Данные не удалены. После устранения причины используйте sudo dnsctl resume/status.': 'Data was not '
+                                                                                       'deleted. Resolve the '
+                                                                                       'issue, then use sudo '
+                                                                                       'dnsctl '
+                                                                                       'resume/status.',
+ 'Команды:': 'Commands:',
+ ' и ': ' and ',
+ 'Каталог /opt/personal-dns уже существует. Ничего не перезаписано. Используйте dnsctl status/resume; не запускайте установку заново.': 'Directory '
+                                                                                                                                        '/opt/personal-dns '
+                                                                                                                                        'already '
+                                                                                                                                        'exists. '
+                                                                                                                                        'Nothing '
+                                                                                                                                        'was '
+                                                                                                                                        'overwritten. '
+                                                                                                                                        'Use '
+                                                                                                                                        'dnsctl '
+                                                                                                                                        'status/resume '
+                                                                                                                                        'instead '
+                                                                                                                                        'of '
+                                                                                                                                        'reinstalling.',
+ 'Путь уже занят: ': 'Path already exists: ',
+ '. Чужие файлы не перезаписываются.': '. Existing files are not overwritten.',
+ 'Поддерживаются Ubuntu 22.04/24.04 и Debian 12/13, systemd.': 'Ubuntu 22.04/24.04 and Debian 12/13 with '
+                                                               'systemd are supported.',
+ 'TCP 853 занят. Для Android Private DNS он обязателен. Освободите его самостоятельно или используйте другой VPS.': 'TCP '
+                                                                                                                    '853 '
+                                                                                                                    'is '
+                                                                                                                    'in '
+                                                                                                                    'use. '
+                                                                                                                    'Android '
+                                                                                                                    'Private '
+                                                                                                                    'DNS '
+                                                                                                                    'requires '
+                                                                                                                    'it. '
+                                                                                                                    'Resolve '
+                                                                                                                    'the '
+                                                                                                                    'conflict '
+                                                                                                                    'or '
+                                                                                                                    'use '
+                                                                                                                    'another '
+                                                                                                                    'VPS.',
+ 'Docker-проект personal-dns уже существует. Установка остановлена без его изменения.': 'Docker project '
+                                                                                        'personal-dns '
+                                                                                        'already exists. '
+                                                                                        'Installation '
+                                                                                        'stopped without '
+                                                                                        'changing it.',
+ 'IP_КОНТЕЙНЕРА': 'CONTAINER_IP'}
+
+
+def tr(text):
+    if LANGUAGE != 'en':
+        return text
+    for original, english in TRANSLATIONS.items():
+        text = text.replace(original, english)
+    return text
+
+
+def print(*args, **kwargs):
+    builtins.print(*(tr(a) if isinstance(a, str) else a for a in args), **kwargs)
+
+
+def input(prompt=''):
+    return builtins.input(tr(prompt))
+
+
 ROOT = Path('/opt/personal-dns')
-AGH = 'adguard/adguardhome:v0.107.79'
+AGH = 'adguard/adguardhome:v0.107.80'
 NGINX = 'nginx:stable-alpine'
 
 
@@ -80,7 +231,7 @@ def compose(*args, capture=False):
 
 def dependencies(cert_mode):
     if not Path('/etc/debian_version').exists() or not shutil.which('apt-get'):
-        raise RuntimeError('Первая версия поддерживает Ubuntu 22.04/24.04 и Debian 12/13, systemd.')
+        raise RuntimeError('Поддерживаются Ubuntu 22.04/24.04 и Debian 12/13, systemd.')
     packages = ['ca-certificates', 'openssl', 'python3-bcrypt']
     if not shutil.which('docker'):
         packages += ['docker.io']
@@ -109,7 +260,7 @@ def configuration(s, password_hash):
         'schema_version': 34,
         'http': {'address': '0.0.0.0:3000', 'session_ttl': '24h', 'doh': {'insecure_enabled': True}},
         'users': [{'name': 'admin', 'password': password_hash}], 'auth_attempts': 5, 'block_auth_min': 15,
-        'language': 'ru', 'theme': 'auto',
+        'language': s.get('language', 'ru'), 'theme': 'auto',
         'dns': {'bind_hosts': ['0.0.0.0'], 'port': 53, 'serve_plain_dns': False,
                 'upstream_dns': ['https://dns.quad9.net/dns-query', 'https://cloudflare-dns.com/dns-query'],
                 'bootstrap_dns': ['9.9.9.9', '1.1.1.1'], 'upstream_mode': 'load_balance',
@@ -281,7 +432,7 @@ def install():
         if Path(target).exists():
             raise RuntimeError('Путь уже занят: ' + target + '. Чужие файлы не перезаписываются.')
     print('Личный DNS: Ubuntu/Debian + Docker. Nexus, Caddy, firewall и системный DNS не изменяются.')
-    s = {'domain': domain(input('Домен DNS (например dns.example.com): ')),
+    s = {'language': LANGUAGE, 'domain': domain(input('Домен DNS (например dns.example.com): ')),
          'server_ip': str(ipaddress.IPv4Address(input('Публичный IPv4 этого VPS: ').strip())),
          'client_id': secrets.token_hex(16), 'admin_password': secrets.token_urlsafe(24)}
     s['https_port'] = pick_port([443, 8443, 9443])
@@ -298,7 +449,7 @@ def install():
         s['email'] = input('Email для уведомлений Let’s Encrypt: ').strip()
         if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', s['email']):
             raise ValueError('Некорректный email.')
-        token = getpass.getpass('Cloudflare API Token (Zone/DNS/Edit только для нужного домена): ').strip()
+        token = getpass.getpass(tr('Cloudflare API Token (Zone/DNS/Edit только для нужного домена): ')).strip()
         if not re.fullmatch(r'[A-Za-z0-9_-]{20,200}', token):
             raise ValueError('Некорректный формат API Token.')
         print('Будет запрошен сертификат Let’s Encrypt. Условия: https://letsencrypt.org/repository/')
@@ -308,7 +459,7 @@ def install():
     s['filter_ads'] = input('Включить блокировку рекламы? [нет]: ').strip().lower() in ['да', 'yes']
     print(f"Открываются TCP {s['https_port']} (DoH), 853 (DoT). Порт админки не публикуется; вход через SSH-туннель.")
     print('Будут установлены пакеты apt и два контейнера. Порт 53 и обычный DNS не публикуются.')
-    if input('Продолжить и принять условия выпуска сертификата (если выбран Cloudflare)? Введите ДА: ') != 'ДА':
+    if input('Продолжить и принять условия выпуска сертификата (если выбран Cloudflare)? Введите ДА: ') .strip().lower() not in ['да', 'yes']:
         print('Отменено.'); return
     dependencies(s['cert_mode'])
     if run('docker', 'ps', '-aq', '--filter', 'label=com.docker.compose.project=personal-dns', capture=True).strip():
@@ -359,14 +510,28 @@ def resume(s):
 
 
 def main():
+    global LANGUAGE
+    args = sys.argv[1:]
+    explicit = '--lang' in args
+    if explicit:
+        index = args.index('--lang')
+        if index + 1 >= len(args) or args[index + 1] not in ['ru', 'en']:
+            raise ValueError('--lang ru | en')
+        LANGUAGE = args[index + 1]
+        del args[index:index + 2]
+    if args == ['--help'] or args == ['-h']:
+        print('Personal DNS — DoH / DoT\ndnsctl [--lang ru|en] install|info|status|logs|doctor|backup|start|stop|restart|resume|renew|certificates')
+        return
     if os.name != 'posix' or os.geteuid() != 0:
         raise RuntimeError('Запустите на Linux от root: sudo dnsctl ...')
     os.umask(0o077)
-    command = sys.argv[1] if len(sys.argv) > 1 else input('1 — данные, 2 — состояние, 3 — проверка, 4 — backup: ').strip()
+    command = args[0] if args else input('1 — данные, 2 — состояние, 3 — проверка, 4 — backup: ').strip()
     command = {'1':'info','2':'status','3':'doctor','4':'backup'}.get(command, command)
     if command == 'install':
         install(); return
     s = load()
+    if not explicit and 'PERSONAL_DNS_LANG' not in os.environ:
+        LANGUAGE = s.get('language', 'ru')
     if command == 'info': show_info(s)
     elif command == 'status': compose('ps')
     elif command == 'logs': compose('logs', '--tail', '60')

@@ -10,4 +10,4 @@ if ! command -v python3 >/dev/null; then
   apt-get update
   apt-get install -y python3
 fi
-exec python3 dnsctl.py install
+exec python3 dnsctl.py install "$@"

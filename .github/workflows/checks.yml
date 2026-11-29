@@ -1,0 +1,13 @@
+name: Checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  dns:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-bcrypt
+      - run: python3 -m unittest discover -s tests -v
+      - run: bash -n install.sh && python3 dnsctl.py --lang en --help
+      - run: python3 tests/smoke.py
