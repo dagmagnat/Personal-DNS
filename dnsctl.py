@@ -151,6 +151,18 @@ TRANSLATIONS = {'Домен DNS (например dns.example.com): ': 'DNS doma
  'IP_КОНТЕЙНЕРА': 'CONTAINER_IP'}
 
 
+TRANSLATIONS.update({
+    'В Cloudflare серая тучка, НЕ Proxied. Не добавляйте AAAA без настроенного IPv6.':
+        'Use Cloudflare DNS only (gray cloud), NOT Proxied. Do not add AAAA without configured IPv6.',
+    'После распространения DNS: sudo dnsctl doctor. Откройте выбранные TCP-порты в firewall провайдера.':
+        'After DNS propagation: sudo dnsctl doctor. Allow the selected TCP ports in your hosting firewall.',
+    'Поддерживаются Ubuntu 22.04/24.04 и Debian 12/13, systemd.':
+        'Ubuntu 22.04/24.04 and Debian 12/13 with systemd are supported.',
+    'Поддерживаются Ubuntu 22.04/24.04 and Debian 12/13, systemd.':
+        'Ubuntu 22.04/24.04 and Debian 12/13 with systemd are supported.',
+})
+
+
 def tr(text):
     if LANGUAGE != 'en':
         return text
