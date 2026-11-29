@@ -1,6 +1,6 @@
-# Changes / Изменения
+# Changes / РР·РјРµРЅРµРЅРёСЏ
 
-## 1.0.0 — 2026-11-29
+## 1.0.1 вЂ” 2026-11-29
 
 - Personal DNS branding without a version suffix; bilingual README and project banner.
 - Russian default; English installer/CLI via --lang en and initial AdGuard UI language.
